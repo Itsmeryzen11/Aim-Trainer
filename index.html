@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+<title>Competitive Aim Trainer</title>
+
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    background:black;
+    font-family:Arial;
+    cursor:none;
+}
+
+canvas{
+    display:block;
+}
+
+#ui{
+    position:absolute;
+    top:10px;
+    left:10px;
+    color:white;
+    font-size:20px;
+}
+
+#startBtn{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    padding:15px 35px;
+    font-size:22px;
+    cursor:pointer;
+}
+</style>
+
+</head>
+
+<body>
+
+<div id="ui">
+Score: <span id="score">0</span><br>
+Shots: <span id="shots">0</span><br>
+Accuracy: <span id="accuracy">0%</span><br>
+Time: <span id="time">60</span>
+</div>
+
+<button id="startBtn">START</button>
+
+<canvas id="game"></canvas>
+
+<script>
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const startBtn = document.getElementById("startBtn");
+
+let score = 0;
+let shots = 0;
+let timeLeft = 60;
+let gameRunning = false;
+let timerInterval;
+
+/* ---------- TARGET ---------- */
+
+const target = {
+    x:0,
+    y:0,
+    size:40
+};
+
+function spawnTarget(){
+    target.x = Math.random()*(canvas.width-target.size);
+    target.y = Math.random()*(canvas.height-target.size);
+}
+
+/* ---------- MOUSE ---------- */
+
+let mouseX = canvas.width/2;
+let mouseY = canvas.height/2;
+
+canvas.addEventListener("mousemove",(e)=>{
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+});
+
+/* ---------- SHOOT ---------- */
+
+canvas.addEventListener("click",()=>{
+
+    if(!gameRunning) return;
+
+    shots++;
+
+    if(
+        mouseX > target.x &&
+        mouseX < target.x + target.size &&
+        mouseY > target.y &&
+        mouseY < target.y + target.size
+    ){
+        score++;
+        spawnTarget();
+    }
+
+    updateUI();
+});
+
+/* ---------- START GAME ---------- */
+
+startBtn.onclick = () => {
+
+    score = 0;
+    shots = 0;
+    timeLeft = 60;
+
+    gameRunning = true;
+    startBtn.style.display = "none";
+
+    spawnTarget();
+    updateUI();
+
+    timerInterval = setInterval(()=>{
+        timeLeft--;
+        updateUI();
+
+        if(timeLeft <= 0){
+            endGame();
+        }
+    },1000);
+};
+
+/* ---------- END GAME ---------- */
+
+function endGame(){
+    gameRunning = false;
+    clearInterval(timerInterval);
+    startBtn.style.display = "block";
+}
+
+/* ---------- UI ---------- */
+
+function updateUI(){
+
+    document.getElementById("score").innerText = score;
+    document.getElementById("shots").innerText = shots;
+    document.getElementById("time").innerText = timeLeft;
+
+    const accuracy = shots === 0 ? 0 :
+        Math.round((score/shots)*100);
+
+    document.getElementById("accuracy").innerText =
+        accuracy + "%";
+}
+
+/* ---------- DRAW TARGET ---------- */
+
+function drawTarget(){
+    if(!gameRunning) return;
+
+    ctx.fillStyle="red";
+    ctx.fillRect(target.x,target.y,target.size,target.size);
+}
+
+/* ---------- CROSSHAIR ---------- */
+
+function drawCrosshair(){
+
+    ctx.strokeStyle="white";
+    ctx.lineWidth=2;
+
+    ctx.beginPath();
+    ctx.moveTo(mouseX-6,mouseY);
+    ctx.lineTo(mouseX+6,mouseY);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(mouseX,mouseY-6);
+    ctx.lineTo(mouseX,mouseY+6);
+    ctx.stroke();
+}
+
+/* ---------- GAME LOOP ---------- */
+
+function gameLoop(){
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    drawTarget();
+    drawCrosshair();
+
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+
+</script>
+
+</body>
+</html>
